@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Voice Ledger & Journal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #6c757d;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --bg-color: #fcfaf2;
+            --card-bg: #ffffff;
+            --text-main: #2d3436;
+            --text-sub: #636e72;
+            --border-color: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --header-bg: #ffffff;
+        }
+
+        body.dark-mode {
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --text-main: #e0e0e0;
+            --text-sub: #a0a0a0;
+            --border-color: #2d3436;
+            --shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            --header-bg: #0f3460;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Cairo', sans-serif; }
+        body { margin: 0; padding: 0; background-color: var(--bg-color); color: var(--text-main); transition: all 0.3s; padding-bottom: 80px; }
+
+        header { background-color: var(--header-bg); padding: 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); }
+        .header-title { font-weight: 700; font-size: 1.2rem; color: var(--primary); }
+        .icon-btn { background: none; border: none; color: var(--text-main); font-size: 1.2rem; cursor: pointer; padding: 5px; }
+
+        .search-container { padding: 10px 15px; }
+        .search-box { width: 100%; padding: 12px 15px; border-radius: 25px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); outline: none; }
+
+        .container { padding: 10px; display: grid; grid-template-columns: 1fr; gap: 15px; }
+        .person-card { background: var(--card-bg); border-radius: 15px; padding: 15px; box-shadow: var(--shadow); position: relative; border: 1px solid transparent; }
+        .general-card { border: 2px dashed var(--primary); background: rgba(74, 144, 226, 0.05); }
+        .person-info h3 { margin: 0 0 10px 0; font-size: 1.1rem; }
+
+        .card-actions { display: flex; justify-content: space-around; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 10px; }
+        .action-item { display: flex; flex-direction: column; align-items: center; font-size: 0.8rem; color: var(--text-sub); cursor: pointer; gap: 5px; }
+        .action-item i { font-size: 1.3rem; color: var(--primary); }
+        .btn-delete { position: absolute; top: 10px; left: 10px; color: var(--danger); cursor: pointer; }
+
+        .fab { position: fixed; bottom: 25px; right: 25px; width: 60px; height: 60px; background: var(--primary); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: 0 5px 15px rgba(0,0,0,0.3); cursor: pointer; z-index: 99; font-size: 1.5rem; }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 15px; }
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 500px; border-radius: 20px; padding: 20px; position: relative; max-height: 90vh; display: flex; flex-direction: column; }
+
+        .tabs { display: flex; background: var(--bg-color); border-radius: 10px; margin-bottom: 15px; padding: 5px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; background: none; color: var(--text-sub); font-weight: 600; cursor: pointer; border-radius: 8px; }
+        .tab-btn.active { background: var(--primary); color: white; }
+
+        .ledger-summary { background: var(--bg-color); padding: 15px; border-radius: 12px; margin-bottom: 15px; display: flex; justify-content: space-around; text-align: center; border: 1px solid var(--border-color); }
+        .summary-box h4 { margin: 0; font-size: 0.8rem; color: var(--text-sub); }
+        .summary-box p { margin: 5px 0 0 0; font-weight: bold; }
+
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 5px; font-size: 0.9rem; font-weight: 600; }
+        .input-group input, .input-group textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); outline: none; }
+
+        .btn-full { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 600; margin-top: 10px; cursor: pointer; transition: opacity 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-full:active { opacity: 0.7; }
+
+        .transcript-box { min-height: 120px; max-height: 250px; overflow-y: auto; background: var(--bg-color); padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 2px dashed var(--primary); font-size: 1.1rem; line-height: 1.6; }
+        .interim-text { color: var(--secondary); font-style: italic; }
+
+        .history-list { overflow-y: auto; flex-grow: 1; padding-bottom: 10px; }
+        .history-item { padding: 15px; border-radius: 12px; background: var(--bg-color); margin-bottom: 12px; border: 1px solid var(--border-color); }
+
+        .play-btn { background: var(--primary); color: white; border: none; padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        
+        .amount-pos { color: var(--success); font-weight: 700; }
+        .amount-neg { color: var(--danger); font-weight: 700; }
+        #toastContainer { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); z-index: 2000; pointer-events: none; }
+        .toast { background: rgba(0,0,0,0.85); color: white; padding: 12px 24px; border-radius: 25px; margin-top: 10px; font-size: 0.9rem; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body class="light-mode">
+
+    <header>
+        <div class="header-title">سجلّي الذكي <i class="fas fa-wallet"></i></div>
+        <div class="header-actions">
+            <button class="icon-btn" onclick="toggleModal('settingsModal')" title="الإعدادات والنسخ"><i class="fas fa-cog"></i></button>
+            <button class="icon-btn" onclick="toggleModal('addPersonModal')" title="إضافة شخص"><i class="fas fa-user-plus"></i></button>
+        </div>
+    </header>
+
+    <div class="search-container">
+        <input type="text" class="search-box" placeholder="ابحث في القائمة..." oninput="app.filterPersons(this.value)">
+    </div>
+
+    <div class="container" id="personList"></div>
+
+    <!-- الزر العائم للتسجيل العام (مربوط بالمعرف 0) -->
+    <div class="fab" onclick="app.startVoice('journal', 0)">
+        <i class="fas fa-microphone"></i>
+    </div>
+
+    <!-- نافذة إضافة شخص -->
+    <div class="modal" id="addPersonModal">
+        <div class="modal-content">
+            <div class="modal-header">إضافة شخص جديد</div>
+            <div class="input-group">
+                <input type="text" id="newPersonName" placeholder="اكتب اسم الشخص هنا...">
+            </div>
+            <button class="btn-full btn-primary" onclick="app.addPerson()">حفظ الاسم</button>
+            <button class="btn-full" style="background:var(--secondary); color:white" onclick="toggleModal('addPersonModal')">إلغاء</button>
+        </div>
+    </div>
+
+    <!-- نافذة معالجة الصوت الذكية -->
+    <div class="modal" id="voiceModal">
+        <div class="modal-content">
+            <div class="modal-header" id="voiceHeader">جاري الاستماع...</div>
+            <div class="transcript-box" id="transcriptOutput">...</div>
+            
+            <div id="financialActions" style="display: none;">
+                <div class="input-group">
+                    <label>المبلغ (عدّل إذا لزم الأمر):</label>
+                    <input type="number" id="manualAmount" placeholder="0.00" step="any">
+                </div>
+                <div class="input-group">
+                    <label>البيان / الوصف:</label>
+                    <textarea id="editableTranscript" rows="3"></textarea>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-full btn-success" onclick="app.saveRecord('credit')">لي (+)</button>
+                    <button class="btn-full btn-danger" onclick="app.saveRecord('debit')">عليّ (-)</button>
+                </div>
+            </div>
+            
+            <button class="btn-full" id="stopVoiceBtn" style="background:var(--secondary); color:white" onclick="app.stopVoice()">إنهاء التسجيل فوراً</button>
+        </div>
+    </div>
+
+    <!-- نافذة تفاصيل السجل والتبويبات -->
+    <div class="modal" id="detailsModal">
+        <div class="modal-content">
+            <div class="modal-header" id="detailsPersonName">السجل</div>
+            <div id="summarySection" class="ledger-summary">
+                <div class="summary-box"><h4>لي (+)</h4><p id="totalCredit" class="amount-pos">0</p></div>
+                <div class="summary-box"><h4>عليّ (-)</h4><p id="totalDebit" class="amount-neg">0</p></div>
+                <div class="summary-box"><h4>الصافي</h4><p id="netBalance">0</p></div>
+            </div>
+            <div class="tabs">
+                <button class="tab-btn active" onclick="app.switchTab('all')">الكل</button>
+                <button class="tab-btn" onclick="app.switchTab('financial')">الحسابات</button>
+                <button class="tab-btn" onclick="app.switchTab('journal')">اليوميات</button>
+            </div>
+            <div class="history-list" id="historyList"></div>
+            <button class="btn-full btn-primary" onclick="toggleModal('detailsModal')">إغلاق السجل</button>
+        </div>
+    </div>
+
+    <!-- نافذة الإعدادات والنسخ الاحتياطي -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">الإعدادات والبيانات</div>
+            <div class="input-group">
+                <label>تغيير المظهر (السمة)</label>
+                <select id="themeSelect" onchange="app.updateTheme()">
+                    <option value="light">الوضع الفاتح</option>
+                    <option value="dark">الوضع الداكن</option>
+                </select>
+            </div>
+            <hr style="width:100%; border:0.5px solid var(--border-color); margin:10px 0;">
+            <div class="input-group">
+                <label>تصدير نسخة احتياطية (ملف JSON)</label>
+                <button class="btn-full btn-primary" onclick="app.exportData()"><i class="fas fa-download"></i> تحميل البيانات</button>
+            </div>
+            <div class="input-group">
+                <label>استيراد بيانات سابقة</label>
+                <input type="file" id="importFile" accept=".json" onchange="app.importData(event)" style="font-size: 0.8rem;">
+            </div>
+            <button class="btn-full" style="background:var(--secondary); color:white" onclick="toggleModal('settingsModal')">إغلاق</button>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script>
+        /**
+         * نظام إدارة قاعدة البيانات IndexedDB
+         */
+        const DB_NAME = 'LedgerSmartDB_Final';
+        const DB_VERSION = 1;
+        let db;
+
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+            const dbRef = e.target.result;
+            dbRef.createObjectStore('persons', { keyPath: 'id', autoIncrement: true });
+            const entryStore = dbRef.createObjectStore('entries', { keyPath: 'id', autoIncrement: true });
+            entryStore.createIndex('personId', 'personId', { unique: false });
+        };
+        request.onsuccess = (e) => { 
+            db = e.target.result; 
+            app.renderPersons(); 
+        };
+
+        const app = {
+            activePersonId: null,
+            activeTab: 'all',
+            voiceMode: 'journal',
+            recognition: null,
+            mediaRecorder: null,
+            audioChunks: [],
+            lastAudioBlob: null,
+            silenceTimer: null,
+            finalTranscript: '',
+            audioPlayer: new Audio(),
+            isRecording: false,
+
+            /**
+             * مستخرج أرقام ذكي محسّن
+             */
+            extractAmount: function(text) {
+                const arabicNumbers = {
+                    "واحد": 1, "اثنين": 2, "ثلاثة": 3, "اربعة": 4, "خمسة": 5, "ستة": 6, "سبعة": 7, "ثمانية": 8, "تسعة": 9, "عشرة": 10,
+                    "عشرين": 20, "ثلاثين": 30, "اربعين": 40, "خمسين": 50, "ستين": 60, "سبعين": 70, "ثمانين": 80, "تسعين": 90,
+                    "مائة": 100, "مية": 100, "مائتين": 200, "الف": 1000, "مليون": 1000000
+                };
+                let processed = text.toLowerCase().replace(/[,،]/g, '');
+                
+                // البحث عن أرقام رقمية أولاً
+                const numericMatch = processed.match(/\d+(\.\d+)?/);
+                if (numericMatch) return parseFloat(numericMatch[0]);
+                
+                // البحث عن كلمات عددية
+                let total = 0;
+                for (let word in arabicNumbers) {
+                    if (processed.includes(word)) total += arabicNumbers[word];
+                }
+                return total;
+            },
+
+            addPerson: async function() {
+                const nameInput = document.getElementById('newPersonName');
+                const name = nameInput.value.trim();
+                if (!name) return;
+                const tx = db.transaction('persons', 'readwrite');
+                await tx.objectStore('persons').add({ name, createdAt: new Date() });
+                nameInput.value = '';
+                toggleModal('addPersonModal');
+                this.renderPersons();
+                this.showToast('تمت إضافة ' + name);
+            },
+
+            renderPersons: function(filter = '') {
+                const list = document.getElementById('personList');
+                list.innerHTML = '';
+                
+                // إضافة بطاقة الملاحظات العامة (ID: 0)
+                const gc = document.createElement('div');
+                gc.className = 'person-card general-card';
+                gc.innerHTML = `
+                    <div class="person-info"><h3><i class="fas fa-globe"></i> ملاحظات عامة</h3></div>
+                    <div class="card-actions">
+                        <div class="action-item" onclick="app.startVoice('journal', 0)"><i class="fas fa-microphone"></i><span>سجل ملاحظة</span></div>
+                        <div class="action-item" onclick="app.showDetails(0, 'ملاحظات عامة')"><i class="fas fa-list"></i><span>كل الملاحظات</span></div>
+                    </div>`;
+                list.appendChild(gc);
+
+                db.transaction('persons').objectStore('persons').getAll().onsuccess = (e) => {
+                    e.target.result.filter(p => p.name.includes(filter)).forEach(p => {
+                        const card = document.createElement('div');
+                        card.className = 'person-card';
+                        card.innerHTML = `
+                            <button class="btn-delete" onclick="app.deletePerson(${p.id})"><i class="fas fa-trash-alt"></i></button>
+                            <div class="person-info"><h3>${p.name}</h3></div>
+                            <div class="card-actions">
+                                <div class="action-item" onclick="app.startVoice('financial', ${p.id})"><i class="fas fa-calculator"></i><span>حساب</span></div>
+                                <div class="action-item" onclick="app.startVoice('journal', ${p.id})"><i class="fas fa-book"></i><span>يومية</span></div>
+                                <div class="action-item" onclick="app.showDetails(${p.id}, '${p.name}')"><i class="fas fa-history"></i><span>السجل</span></div>
+                            </div>`;
+                        list.appendChild(card);
+                    });
+                };
+            },
+
+            deletePerson: function(id) {
+                if(confirm('هل أنت متأكد من حذف هذا الشخص وكافة سجلاته المالية والصوتية نهائياً؟')) {
+                    const tx = db.transaction(['persons', 'entries'], 'readwrite');
+                    tx.objectStore('persons').delete(id);
+                    this.renderPersons();
+                }
+            },
+
+            /**
+             * محرك الصوت الذكي مع دعم التسجيل الصوتي الحقيقي
+             */
+            startVoice: async function(mode, personId) {
+                if (this.isRecording) return;
+                
+                this.voiceMode = mode;
+                this.activePersonId = personId;
+                this.finalTranscript = '';
+                this.audioChunks = [];
+                this.lastAudioBlob = null;
+                this.isRecording = true;
+                
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRec) return alert('عذراً، متصفحك لا يدعم التعرف على الكلام.');
+
+                try {
+                    // بدء تسجيل الصوت الحقيقي (MediaRecorder)
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    this.mediaRecorder = new MediaRecorder(stream);
+                    this.mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) this.audioChunks.push(e.data); };
+                    this.mediaRecorder.onstop = () => {
+                        this.lastAudioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
+                        stream.getTracks().forEach(t => t.stop());
+                    };
+                    this.mediaRecorder.start();
+
+                    // بدء محرك تحويل الكلام لنص
+                    this.recognition = new SpeechRec();
+                    this.recognition.lang = 'ar-SA';
+                    this.recognition.continuous = true;
+                    this.recognition.interimResults = true;
+
+                    const out = document.getElementById('transcriptOutput');
+                    out.innerHTML = '<span style="color:var(--primary)">جاري الاستماع... تحدث الآن</span>';
+                    document.getElementById('financialActions').style.display = 'none';
+                    document.getElementById('stopVoiceBtn').style.display = 'block';
+                    toggleModal('voiceModal');
+
+                    this.recognition.onresult = (event) => {
+                        let interim = '';
+                        for (let i = event.resultIndex; i < event.results.length; ++i) {
+                            if (event.results[i].isFinal) this.finalTranscript += event.results[i][0].transcript + ' ';
+                            else interim += event.results[i][0].transcript;
+                        }
+                        out.innerHTML = this.finalTranscript + `<span class="interim-text">${interim}</span>`;
+                        out.scrollTop = out.scrollHeight;
+
+                        // إعادة ضبط مؤقت الصمت عند استلام أي نتيجة
+                        clearTimeout(this.silenceTimer);
+                        this.silenceTimer = setTimeout(() => { this.stopVoice(); }, 4000); 
+                    };
+
+                    this.recognition.onend = () => {
+                        this.isRecording = false;
+                        this.handleVoiceEnd();
+                    };
+
+                    this.recognition.start();
+
+                } catch(e) { 
+                    this.isRecording = false;
+                    alert('الميكروفون مطلوب لتشغيل هذه الميزة.'); 
+                }
+            },
+
+            stopVoice: function() {
+                if(this.recognition) {
+                    try { this.recognition.stop(); } catch(e) {}
+                }
+                if(this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+                    try { this.mediaRecorder.stop(); } catch(e) {}
+                }
+                clearTimeout(this.silenceTimer);
+            },
+
+            handleVoiceEnd: function() {
+                const text = this.finalTranscript.trim();
+                const out = document.getElementById('transcriptOutput');
+                
+                if (this.voiceMode === 'financial') {
+                    document.getElementById('financialActions').style.display = 'block';
+                    document.getElementById('stopVoiceBtn').style.display = 'none';
+                    document.getElementById('manualAmount').value = this.extractAmount(text);
+                    document.getElementById('editableTranscript').value = text;
+                } else {
+                    if (text && text !== "...") {
+                        this.saveRecord('journal', text);
+                        setTimeout(() => { if(document.getElementById('voiceModal').style.display === 'flex') toggleModal('voiceModal'); }, 1200);
+                    } else {
+                        this.showToast('لم يتم تسجيل أي كلام');
+                        toggleModal('voiceModal');
+                    }
+                }
+            },
+
+            saveRecord: async function(type, content) {
+                const amountInput = document.getElementById('manualAmount');
+                const textInput = document.getElementById('editableTranscript');
+                
+                const amount = parseFloat(amountInput.value) || 0;
+                const text = content || textInput.value;
+                
+                const tx = db.transaction('entries', 'readwrite');
+                await tx.objectStore('entries').add({
+                    personId: this.activePersonId,
+                    type,
+                    content: text,
+                    amount: amount,
+                    audioBlob: this.lastAudioBlob,
+                    date: new Date()
+                });
+                
+                this.showToast('تم الحفظ بنجاح');
+                
+                if (type !== 'journal') {
+                    toggleModal('voiceModal');
+                    amountInput.value = '';
+                    textInput.value = '';
+                }
+            },
+
+            showDetails: function(id, name) {
+                this.activePersonId = id;
+                document.getElementById('detailsPersonName').innerText = 'سجل: ' + name;
+                document.getElementById('summarySection').style.display = (id === 0 ? 'none' : 'flex');
+                this.renderHistory();
+                toggleModal('detailsModal');
+            },
+
+            switchTab: function(tab) {
+                this.activeTab = tab;
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                event.target.classList.add('active');
+                this.renderHistory();
+            },
+
+            renderHistory: function() {
+                const list = document.getElementById('historyList');
+                list.innerHTML = '';
+                let credit = 0, debit = 0;
+
+                db.transaction('entries').objectStore('entries').index('personId').getAll(this.activePersonId).onsuccess = (e) => {
+                    const entries = e.target.result.sort((a,b) => b.date - a.date);
+                    
+                    entries.forEach(entry => {
+                        // حساب المجاميع
+                        if(entry.type === 'credit') credit += entry.amount;
+                        if(entry.type === 'debit') debit += entry.amount;
+
+                        // الفلترة حسب التبويب
+                        if(this.activeTab === 'financial' && entry.type === 'journal') return;
+                        if(this.activeTab === 'journal' && entry.type !== 'journal') return;
+
+                        const item = document.createElement('div');
+                        item.className = 'history-item';
+                        let amt = '';
+                        if(entry.type === 'credit') amt = `<b class="amount-pos">+ ${entry.amount.toFixed(2)}</b>`;
+                        if(entry.type === 'debit') amt = `<b class="amount-neg">- ${entry.amount.toFixed(2)}</b>`;
+
+                        item.innerHTML = `
+                            <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:8px">
+                                <span><i class="far fa-clock"></i> ${entry.date.toLocaleString('ar-YE')}</span>
+                                ${amt}
+                            </div>
+                            <div style="margin-bottom:12px; font-weight:600">${entry.content || (entry.type === 'journal' ? '[يومية صوتية]' : '[بدون وصف]')}</div>
+                            <div style="display:flex; justify-content:space-between; align-items:center">
+                                ${entry.audioBlob ? `<button class="play-btn" onclick="app.playEntryAudio(${entry.id})"><i class="fas fa-play"></i> استمع</button>` : '<span></span>'}
+                                <i class="fas fa-trash-alt" style="color:var(--danger); cursor:pointer" onclick="app.deleteEntry(${entry.id})"></i>
+                            </div>`;
+                        list.appendChild(item);
+                    });
+
+                    document.getElementById('totalCredit').innerText = credit.toFixed(2);
+                    document.getElementById('totalDebit').innerText = debit.toFixed(2);
+                    const net = credit - debit;
+                    const netEl = document.getElementById('netBalance');
+                    netEl.innerText = net.toFixed(2);
+                    netEl.className = net >= 0 ? 'amount-pos' : 'amount-neg';
+                };
+            },
+
+            playEntryAudio: function(id) {
+                db.transaction('entries').objectStore('entries').get(id).onsuccess = (e) => {
+                    const blob = e.target.result.audioBlob;
+                    if(blob) {
+                        if (this.audioPlayer.src) URL.revokeObjectURL(this.audioPlayer.src);
+                        this.audioPlayer.src = URL.createObjectURL(blob);
+                        this.audioPlayer.play();
+                    }
+                };
+            },
+
+            deleteEntry: function(id) {
+                if(confirm('حذف هذا السجل؟')) {
+                    db.transaction('entries', 'readwrite').objectStore('entries').delete(id);
+                    this.renderHistory();
+                }
+            },
+
+            exportData: function() {
+                const data = { persons: [], entries: [] };
+                db.transaction('persons').objectStore('persons').getAll().onsuccess = (e1) => {
+                    data.persons = e1.target.result;
+                    db.transaction('entries').objectStore('entries').getAll().onsuccess = (e2) => {
+                        // الملفات الصوتية لا يتم تصديرها في ملف JSON لضمان خفة الحجم
+                        data.entries = e2.target.result.map(en => {
+                            const {audioBlob, ...rest} = en;
+                            return rest;
+                        });
+                        const blob = new Blob([JSON.stringify(data, null, 2)], {type : 'application/json'});
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = `ledger_backup_${new Date().toISOString().slice(0,10)}.json`;
+                        a.click();
+                        this.showToast('تم تصدير نسخة احتياطية بنجاح');
+                    };
+                };
+            },
+
+            importData: function(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        const txP = db.transaction('persons', 'readwrite');
+                        data.persons.forEach(p => txP.objectStore('persons').put(p));
+                        const txE = db.transaction('entries', 'readwrite');
+                        data.entries.forEach(en => {
+                            en.date = new Date(en.date);
+                            txE.objectStore('entries').put(en);
+                        });
+                        this.showToast('تم استيراد البيانات! جاري التحديث...');
+                        setTimeout(() => location.reload(), 1500);
+                    } catch(err) { alert('عذراً، الملف غير صالح.'); }
+                };
+                reader.readAsText(file);
+            },
+
+            filterPersons: function(query) {
+                this.renderPersons(query);
+            },
+
+            updateTheme: function() {
+                const theme = document.getElementById('themeSelect').value;
+                document.body.className = theme + '-mode';
+            },
+
+            showToast: function(msg) {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                toast.innerText = msg;
+                container.appendChild(toast);
+                setTimeout(() => toast.remove(), 2500);
+            }
+        };
+
+        function toggleModal(id) {
+            const m = document.getElementById(id);
+            const isVisible = m.style.display === 'flex';
+            m.style.display = isVisible ? 'none' : 'flex';
+        }
+
+        // إغلاق النوافذ عند النقر خارجها
+        window.onclick = (e) => { if(e.target.className === 'modal') e.target.style.display = 'none'; };
+    </script>
+</body>
+</html>
